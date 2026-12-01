@@ -446,7 +446,7 @@
       "notAvailable": "Not filled",
       "noIdentifiersLabel": "My products don't have a GTIN, brand or MPN",
       "noIdentifiersHint": "For example antiques, art, vintage, handmade or custom products. Google is told these products have no identifiers. Only tick this if your products really have no barcode.",
-      "noIdentifiersSummary": "None (products have no identifiers)",
+      "noIdentifiersSummary": "None",
       "specificTitle": "Specific",
       "sellRefurbished": "I sell refurbished products",
       "sellApparel": "I sell apparel and accessories",
