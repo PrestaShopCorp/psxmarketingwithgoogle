@@ -274,6 +274,7 @@ import ActionsButtons from '@/components/product-feed/settings/commons/actions-b
 import TableRowMapping from '@/components/product-feed/summary/table-row-mapping.vue';
 import SegmentGenericParams from '@/utils/SegmentGenericParams';
 import {getDataFromLocalStorage} from '@/utils/LocalStorage';
+import {hasNoIdentifiers, IDENTIFIER_FIELDS, NO_IDENTIFIERS_STORAGE_KEY} from '@/utils/AttributeMapping';
 import productFeedSummaryCard from '@/components/product-feed/summary/product-feed-summary-card.vue';
 import ProductFeedMixin from '@/components/mixins/Product-Feed-Mixin';
 import {ShippingSetupOption} from '@/enums/product-feed/shipping';
@@ -374,11 +375,25 @@ export default defineComponent({
             .join(', '),
           mapped: attribute.mapped?.map((mapped) => mapped.name).join(', '),
         }))
-        .map((final) => ({
-          google: final.name,
-          prestashop:
-            final.mapped !== undefined ? final.mapped : final.recommended,
-        }));
+        .map((final) => {
+          if (this.noIdentifiers && IDENTIFIER_FIELDS.includes(final.name)) {
+            return {
+              google: final.name,
+              prestashop: this.$t('productFeedSettings.attributeMapping.noIdentifiersSummary'),
+            };
+          }
+          return {
+            google: final.name,
+            prestashop: final.mapped !== undefined ? final.mapped : final.recommended,
+          };
+        });
+    },
+    noIdentifiers(): boolean {
+      const fromStorage = getDataFromLocalStorage(NO_IDENTIFIERS_STORAGE_KEY);
+
+      return fromStorage !== null
+        ? !!fromStorage
+        : hasNoIdentifiers(this.$store.getters['productFeed/GET_ATTRIBUTE_MAPPING']);
     },
     shippingSetup() {
       return getDataFromLocalStorage('productFeed-shippingSetup') || this.getProductFeedSettings.shippingSetup;

@@ -20,6 +20,7 @@ export function deleteProductFeedDataFromLocalStorage() {
   localStorage.removeItem('productFeed-productFilterSync');
   localStorage.removeItem('productFeed-deliveryDetails');
   localStorage.removeItem('productFeed-attributeMapping');
+  localStorage.removeItem('productFeed-noIdentifiers');
   localStorage.removeItem('productFeed-targetCountries');
   localStorage.removeItem('productFeed-rateChosen');
   localStorage.removeItem('productFeed-autoImportShippingSettings');

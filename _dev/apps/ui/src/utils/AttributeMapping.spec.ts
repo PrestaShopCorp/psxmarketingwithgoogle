@@ -6,6 +6,8 @@ import {
   AttributeResponseFromAPI,
   parseApiResponse,
   mergeAttributeMappings,
+  applyNoIdentifiers,
+  hasNoIdentifiers,
 } from './AttributeMapping';
 
 import {productFeed} from '../../.storybook/mock/product-feed';
@@ -744,5 +746,38 @@ describe('AttributeMapping', () => {
 
     const result = mergeAttributeMappings(dataFromApi, dataFromLocalStorage);
     expect(result).toStrictEqual(dataFromApi);
+  });
+});
+
+describe('no identifiers setting', () => {
+  const mapping: AttributeResponseFromAPI = {
+    description: [{id: 'description', type: 'product'}],
+    gtin: [{id: 'ean', type: 'product'}],
+    mpn: [{id: 'mpn', type: 'product'}],
+    brand: [{id: 'manufacturer', type: 'product'}],
+  };
+
+  it('clears gtin, mpn and brand and marks the shop as having no identifiers', () => {
+    expect(applyNoIdentifiers(mapping, true)).toStrictEqual({
+      description: [{id: 'description', type: 'product'}],
+      gtin: [],
+      mpn: [],
+      brand: [],
+      identifierExists: [{id: 'false', type: 'custom'}],
+    });
+  });
+
+  it('keeps the identifier mapping and sends an empty setting when off', () => {
+    expect(applyNoIdentifiers(mapping, false)).toStrictEqual({
+      ...mapping,
+      identifierExists: [],
+    });
+  });
+
+  it('reads the setting from the API mapping', () => {
+    expect(hasNoIdentifiers({identifierExists: [{id: 'false', type: 'custom'}]})).toBe(true);
+    expect(hasNoIdentifiers({identifierExists: []})).toBe(false);
+    expect(hasNoIdentifiers(mapping)).toBe(false);
+    expect(hasNoIdentifiers(null)).toBe(false);
   });
 });
