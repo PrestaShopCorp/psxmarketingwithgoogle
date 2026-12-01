@@ -16,9 +16,29 @@
             class="psxmarketingwithgoogle-dropdown ps-dropdown attributes h-100"
             :class="{'error-field': filters.errors?.attribute}"
             menu-class="ps-dropdown"
+            lazy
+            @shown="focusAttributeSearch"
+            @hidden="attributeSearch = ''"
           >
+            <b-dropdown-form
+              v-if="featuresList.length"
+              form-class="px-3 py-2"
+              @submit.prevent=""
+            >
+              <b-form-input
+                ref="attributeSearch"
+                v-model="attributeSearch"
+                type="search"
+                size="sm"
+                autocomplete="off"
+                data-test-id="attribute-search"
+                class="w-100"
+                :placeholder="$t('productFeedSettings.productSelection.lineFilter.attributes.searchPlaceholder')"
+                @keydown.enter.prevent=""
+              />
+            </b-dropdown-form>
             <!-- DEFAULTS ATTRIBUTES -->
-            <b-dropdown-group>
+            <b-dropdown-group v-if="visibleDefaultAttributes.length">
               <template
                 v-if="featuresList.length"
                 #header
@@ -31,7 +51,7 @@
               </template>
 
               <b-dropdown-item
-                v-for="(attribute, index) in defaultAttributesList"
+                v-for="(attribute, index) in visibleDefaultAttributes"
                 :key="index"
                 :value="getSelectedLabel('attributes', attribute.value )"
                 @click="updateAttribute(attribute, true)"
@@ -48,13 +68,25 @@
               </template>
 
               <b-dropdown-item
-                v-for="(feature, index) in featuresList"
-                :key="index"
+                v-for="feature in visibleFeatures.items"
+                :key="feature.id"
                 @click="updateAttribute(feature, false)"
                 :value="feature"
               >
                 <span>{{ feature.value }}</span>
               </b-dropdown-item>
+              <b-dropdown-text
+                v-if="!visibleFeatures.items.length"
+                text-class="text-secondary"
+              >
+                {{ $t('productFeedSettings.productSelection.lineFilter.attributes.noFeatureFound') }}
+              </b-dropdown-text>
+              <b-dropdown-text
+                v-if="visibleFeatures.hasMore"
+                text-class="text-secondary"
+              >
+                {{ $t('productFeedSettings.productSelection.lineFilter.attributes.typeToSeeMore', [visibleFeatures.items.length]) }}
+              </b-dropdown-text>
             </b-dropdown-group>
           </b-dropdown>
           <p
@@ -212,6 +244,7 @@ import type {
 import ProductFilterValueType from '@/enums/product-feed/product-filter-value-type';
 import GetterTypes from '@/store/modules/product-feed/getters-types';
 import ATTRIBUTE_MAP_CONDITION from './attributeMapCondition';
+import {searchAttributes} from './product-selection-utilities';
 
 export default defineComponent({
   name: 'LineFilter',
@@ -241,9 +274,13 @@ export default defineComponent({
       conditionSelected: '',
       valueSelected: null as ProductFilterValue,
       valuesSelected: [] as ProductFilterValues,
+      attributeSearch: '',
     };
   },
   methods: {
+    focusAttributeSearch() {
+      (this.$refs.attributeSearch as HTMLInputElement | undefined)?.focus();
+    },
     focusNext() {
       const nextFilter = document.getElementById(`line-filter-${this.$props.filterIndex + 1}`);
 
@@ -316,6 +353,15 @@ export default defineComponent({
     },
     featuresList() {
       return this.features.map((feature) => ({id: feature.id, value: feature.key}));
+    },
+    visibleDefaultAttributes(): Attribute[] {
+      const needle = this.attributeSearch.trim().toLowerCase();
+
+      return this.defaultAttributesList.filter((attribute) => !needle
+        || String(this.getSelectedLabel('attributes', attribute.value)).toLowerCase().includes(needle));
+    },
+    visibleFeatures(): {items: Attribute[], hasMore: boolean} {
+      return searchAttributes(this.featuresList, this.attributeSearch);
     },
 
     // Attribute
