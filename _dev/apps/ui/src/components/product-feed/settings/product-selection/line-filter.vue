@@ -22,7 +22,8 @@
           >
             <b-dropdown-form
               v-if="featuresList.length"
-              form-class="px-3 py-2"
+              class="attribute-search"
+              form-class="px-2 py-2"
               @submit.prevent=""
             >
               <b-form-input
