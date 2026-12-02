@@ -194,9 +194,14 @@ export default {
   },
 
   async [ActionsTypes.SEND_PRODUCT_FEED_SETTINGS]({
-    state, rootState, getters, commit,
+    state, rootState, getters, commit, dispatch,
   }: Context) {
     commit(MutationsTypes.API_ERROR, false);
+
+    if (state.settings.shippingSetup === ShippingSetupOption.IMPORT
+      && !state.settings.shippingSettings?.length) {
+      await dispatch(ActionsTypes.GET_SHOP_SHIPPING_SETTINGS);
+    }
 
     const productFeedSettings: ProductFeedSettings = {
       ...state.settings,

@@ -6,10 +6,11 @@ import {shippingPhpExportWithIssues} from '@/../.storybook/mock/shipping-setting
 import {ShopShippingCollectionType, ShopShippingInterface} from '@/providers/shipping-settings-provider';
 import {productValidationListMock} from '@/../.storybook/mock/api-routes/product-validations';
 import ActionsTypes from '@/store/modules/product-feed/actions-types';
+import DeliveryType from '@/enums/product-feed/delivery-type';
 import actions from '@/store/modules/product-feed/actions';
 import {ProductStatus} from './state';
 import {formatMappingToApi} from '@/utils/AttributeMapping';
-import {productFeedIsConfigured} from '@/../.storybook/mock/product-feed';
+import {productFeedIsConfigured, productFeedEstimateConfigured} from '@/../.storybook/mock/product-feed';
 
 const allDetailsFromState = {
   autoImportTaxSettings: false,
@@ -462,6 +463,7 @@ describe('Product Feed actions', () => {
         GET_PRODUCT_CATEGORIES_SELECTED: [],
       },
       commit,
+      dispatch: vi.fn(),
     });
 
     beforeEach(() => {
@@ -495,6 +497,69 @@ describe('Product Feed actions', () => {
       const reasons = commit.mock.calls.filter(([type]) => type === 'SET_DUPLICATE_SHIPPING_SERVICE_NAMES');
       expect(reasons).toEqual([]);
       expect(commit).toHaveBeenLastCalledWith('API_ERROR', true);
+    });
+
+    const sentBody = () => JSON.parse(fetchMock.mock.calls[0][1].body);
+    const withSendableCarrier = (ctx) => {
+      ctx.state.settings.deliveryDetails = [{
+        enabledCarrier: true,
+        carrierId: '1',
+        country: 'FR',
+        name: 'Carrier 1',
+        delay: 'Next day',
+        deliveryType: DeliveryType.DELIVERY,
+        minTransitTimeInDays: 1,
+        maxTransitTimeInDays: 2,
+        minHandlingTimeInDays: 0,
+        maxHandlingTimeInDays: 1,
+      }];
+      return ctx;
+    };
+
+    it('loads the shop carriers before saving when the edit did not start at a shipping step', async () => {
+      fetchMock.mockResponse(JSON.stringify({}));
+      const loaded = withSendableCarrier(context(vi.fn()));
+      await actions[ActionsTypes.SEND_PRODUCT_FEED_SETTINGS](loaded);
+      const expectedCarriers = sentBody().shippingSettings;
+      expect(expectedCarriers.length).toBeGreaterThan(0);
+
+      fetchMock.resetMocks();
+      fetchMock.mockResponse(JSON.stringify({}));
+      const fromLaterStep = withSendableCarrier(context(vi.fn()));
+      const shopCarriers = fromLaterStep.state.settings.shippingSettings;
+      fromLaterStep.state.settings.shippingSettings = [];
+      fromLaterStep.dispatch.mockImplementation(async (type) => {
+        if (type === ActionsTypes.GET_SHOP_SHIPPING_SETTINGS) {
+          fromLaterStep.state.settings.shippingSettings = shopCarriers;
+        }
+      });
+
+      await actions[ActionsTypes.SEND_PRODUCT_FEED_SETTINGS](fromLaterStep);
+
+      expect(fromLaterStep.dispatch).toHaveBeenCalledWith(ActionsTypes.GET_SHOP_SHIPPING_SETTINGS);
+      expect(sentBody().shippingSettings).toEqual(expectedCarriers);
+    });
+
+    it('does not reload the shop carriers when they are already loaded', async () => {
+      fetchMock.mockResponse(JSON.stringify({}));
+      const loaded = context(vi.fn());
+
+      await actions[ActionsTypes.SEND_PRODUCT_FEED_SETTINGS](loaded);
+
+      expect(loaded.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('does not load the shop carriers for estimated shipping', async () => {
+      fetchMock.mockResponse(JSON.stringify({}));
+      const estimate = {
+        ...context(vi.fn()),
+        state: cloneDeep(productFeedEstimateConfigured),
+      };
+      estimate.state.settings.shippingSettings = [];
+
+      await actions[ActionsTypes.SEND_PRODUCT_FEED_SETTINGS](estimate);
+
+      expect(estimate.dispatch).not.toHaveBeenCalled();
     });
 
     it('clears the previous reason when saving again', async () => {
