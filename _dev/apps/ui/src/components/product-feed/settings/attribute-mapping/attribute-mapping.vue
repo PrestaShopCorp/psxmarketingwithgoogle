@@ -84,7 +84,7 @@
             v-for="group in mappingAttributes"
           >
             <div
-              v-for="field in group.fields"
+              v-for="field in visibleFields(group.fields)"
               :key="field.label + group.category"
               class="row"
             >
@@ -121,6 +121,27 @@
               </div>
             </div>
           </template>
+          <b-form-checkbox
+            v-model="noIdentifiers"
+            class="ps_gs-checkbox mt-3"
+            data-test-id="no-identifiers-checkbox"
+          >
+            <div class="d-flex flex-column">
+              <span class="font-weight-600">
+                {{ $t('productFeedSettings.attributeMapping.noIdentifiersLabel') }}
+              </span>
+              <span class="ps_gs-fz-12 text-muted">
+                {{ $t('productFeedSettings.attributeMapping.noIdentifiersHint') }}
+                <a
+                  :href="$options.googleUrl.learnIdentifierExists"
+                  target="_blank"
+                  class="external_link-no_icon"
+                >
+                  {{ $t('cta.learnMore') }}
+                </a>
+              </span>
+            </div>
+          </b-form-checkbox>
         </b-container>
       </section>
       <p class="ps_gs-fz-12 text-primary">
@@ -181,7 +202,14 @@ import Categories, {SelectedProductCategories} from '@/enums/product-feed/attrib
 import ProductFeedSettingsPages from '@/enums/product-feed/product-feed-settings-pages';
 import SegmentGenericParams from '@/utils/SegmentGenericParams';
 import {getDataFromLocalStorage} from '@/utils/LocalStorage';
-import {AttributeToMap, mergeAttributeMappings} from '@/utils/AttributeMapping';
+import {
+  AttributeToMap,
+  FieldsContent,
+  hasNoIdentifiers,
+  IDENTIFIER_FIELDS,
+  mergeAttributeMappings,
+  NO_IDENTIFIERS_STORAGE_KEY,
+} from '@/utils/AttributeMapping';
 
 export default defineComponent({
   name: 'ProductFeedSettingsAttributeMapping',
@@ -196,6 +224,7 @@ export default defineComponent({
       loading: false,
       selectedProductCategories: [Categories.NONE] as SelectedProductCategories,
       mappingAttributes: [] as AttributeToMap[],
+      noIdentifiers: getDataFromLocalStorage(NO_IDENTIFIERS_STORAGE_KEY) === true,
     };
   },
   computed: {
@@ -279,10 +308,16 @@ export default defineComponent({
     tooltipFormat(name) {
       return this.$t(`tooltip.attributeMapping.${name}`);
     },
+    visibleFields(fields: FieldsContent[]): FieldsContent[] {
+      if (!this.noIdentifiers) {
+        return fields;
+      }
+      return fields.filter((field) => !IDENTIFIER_FIELDS.includes(field.name));
+    },
     nextStep() {
       let hasError = false;
       this.mappingAttributes.forEach((attribute) => {
-        hasError = attribute.fields.some((value) => value.name !== 'description' && value.mapped?.length === 0)
+        hasError = this.visibleFields(attribute.fields).some((value) => value.name !== 'description' && value.mapped?.length === 0)
         || hasError;
       });
       if (hasError) {
@@ -294,6 +329,7 @@ export default defineComponent({
       });
       localStorage.setItem('productFeed-attributeMapping', JSON.stringify(this.mappingAttributes));
       localStorage.setItem('productFeed-selectedProductCategories', JSON.stringify(this.selectedProductCategories));
+      localStorage.setItem(NO_IDENTIFIERS_STORAGE_KEY, JSON.stringify(this.noIdentifiers));
       this.$store.commit('productFeed/SET_ACTIVE_CONFIGURATION_STEP', 4);
       this.$router.push({
         name: 'product-feed-settings',
@@ -326,6 +362,14 @@ export default defineComponent({
     },
   },
   watch: {
+    '$store.state.productFeed.attributeMapping': {
+      handler(mappingFromApi): void {
+        if (getDataFromLocalStorage(NO_IDENTIFIERS_STORAGE_KEY) === null) {
+          this.noIdentifiers = hasNoIdentifiers(mappingFromApi);
+        }
+      },
+      immediate: true,
+    },
     previouslySelectedProductCategories: {
       handler(newValue: SelectedProductCategories): void {
         this.selectedProductCategories = newValue;

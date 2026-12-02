@@ -14,7 +14,12 @@ import {
 } from '@/providers/shipping-settings-provider';
 import appGetters from '@/store/modules/app/getters-types';
 import {type FullState, RequestState} from '@/store/types';
-import {formatMappingToApi} from '@/utils/AttributeMapping';
+import {
+  applyNoIdentifiers,
+  formatMappingToApi,
+  hasNoIdentifiers,
+  NO_IDENTIFIERS_STORAGE_KEY,
+} from '@/utils/AttributeMapping';
 import {deleteProductFeedDataFromLocalStorage, getDataFromLocalStorage} from '@/utils/LocalStorage';
 import {runIf} from '@/utils/Promise';
 import ActionsTypes from './actions-types';
@@ -218,9 +223,15 @@ export default {
       getDataFromLocalStorage('productFeed-estimateCarriers') || productFeedSettings.estimateCarriers, rootState.app.psxMktgWithGoogleShopCurrency.isoCode,
     );
     // Attributes mapping
-    const attributeMapping = (getDataFromLocalStorage('productFeed-attributeMapping')
-      ? formatMappingToApi(getDataFromLocalStorage('productFeed-attributeMapping'))
-      : state.attributeMapping) || {};
+    const noIdentifiersFromStorage = getDataFromLocalStorage(NO_IDENTIFIERS_STORAGE_KEY);
+    const attributeMapping = applyNoIdentifiers(
+      (getDataFromLocalStorage('productFeed-attributeMapping')
+        ? formatMappingToApi(getDataFromLocalStorage('productFeed-attributeMapping'))
+        : state.attributeMapping) || {},
+      noIdentifiersFromStorage !== null
+        ? !!noIdentifiersFromStorage
+        : hasNoIdentifiers(state.attributeMapping),
+    );
     // Product filter
     const productFiltered = getDataFromLocalStorage('productFeed-productFilter') || productFeedSettings.productFilter;
     // Product categories

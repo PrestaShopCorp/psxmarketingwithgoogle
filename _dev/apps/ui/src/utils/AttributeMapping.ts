@@ -33,6 +33,34 @@ export type AttributeResponseFromAPI = {
   energyEfficiencyClass?: MappedAttribute[];
   material?: MappedAttribute[];
   pattern?: MappedAttribute[];
+  identifierExists?: MappedAttribute[];
+}
+
+export const IDENTIFIER_FIELDS = ['gtin', 'mpn', 'brand'];
+export const IDENTIFIER_EXISTS_FALSE = 'false';
+export const NO_IDENTIFIERS_STORAGE_KEY = 'productFeed-noIdentifiers';
+
+export function hasNoIdentifiers(mapping?: AttributeResponseFromAPI|null): boolean {
+  const identifierExists = mapping?.identifierExists;
+
+  return Array.isArray(identifierExists)
+    && identifierExists.some((attr) => attr?.id === IDENTIFIER_EXISTS_FALSE);
+}
+
+export function applyNoIdentifiers(
+  mapping: AttributeResponseFromAPI,
+  noIdentifiers: boolean,
+): AttributeResponseFromAPI {
+  if (!noIdentifiers) {
+    return {...mapping, identifierExists: []};
+  }
+  return {
+    ...mapping,
+    gtin: [],
+    mpn: [],
+    brand: [],
+    identifierExists: [{id: IDENTIFIER_EXISTS_FALSE, type: 'custom'}],
+  };
 }
 
 export type MappedAttribute = {
