@@ -44,7 +44,7 @@
     "showdown": "^1.9.1",
     "ts-loader": "^8.4.0",
     "vue": "^2.7.14",
-    "vue-i18n": "^8.27.2",
+    "vue-i18n": "^11.4.22",
     "vue-router": "^3.6.5",
     "vue-select": "^3.20.0",
     "vue-showdown": "^2.4.1",
