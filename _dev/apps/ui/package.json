@@ -40,7 +40,7 @@
     "mktg-with-google-common": "workspace:*",
     "prestakit": "^1.2.6",
     "secure-ls": "^1.2.6",
-    "semver": "^7.5.3",
+    "semver": "^7.8.6",
     "showdown": "^1.9.1",
     "ts-loader": "^8.4.0",
     "vue": "^2.7.14",
